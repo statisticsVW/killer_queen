@@ -49,11 +49,11 @@ The per-Team setting (Easy, Normal, Hard) that governs how well that Team's Bots
 _Avoid_: AI level, CPU strength
 
 **Countdown**:
-The first few seconds of a Match, while the Starting Barriers stand. Players can move but can't leave their Hives' level.
+The first seven seconds of a Match, while the Starting Barriers stand. Players can move but can't leave their Team's side of their Hives' level, and nobody can kill.
 _Avoid_: Warm-up, pre-game
 
 **Starting Barrier**:
-A part of the Map that is solid only during the Countdown. On Day they are rope floors across the gaps in the Hives' level.
+A part of the Map that is solid only during the Countdown. On Day they are rope floors across the gaps in the Hives' level and a rope wall between the two Hives.
 _Avoid_: Gate (a different thing), wall
 
 **Replay**:

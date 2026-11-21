@@ -200,7 +200,9 @@ func _config(map: MapData, teams: Array[int], queens: Array[int], bots: Array[in
 	config.seat_teams = teams
 	config.queen_seats = queens
 	config.bot_seats = bots
-	config.tuning = Tuning.load_default()
+	# Test Maps have no starting barriers: these Matches start in play, with no
+	# countdown, in which nobody could kill.
+	config.tuning = Tuning.load_default().with_values({"match_countdown_ticks": 0})
 	config.seed = 1
 	# Hard Bots react quickest and notice every threat; Difficulty has its own
 	# tests.

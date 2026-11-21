@@ -273,7 +273,11 @@ func _tick_input(inputs: Array[SeatInput]) -> TickInput:
 	for seat in _current.characters.size():
 		seats.append(SeatInput.of(SeatInput.NEUTRAL))
 	for device in _device_seats:
-		seats[_device_seats[device]] = inputs[device]
+		var seat: int = _device_seats[device]
+		var input: SeatInput = inputs[device]
+		if _devices[device] is KeyboardLayout:
+			input = _devices[device].for_seat(input, _current.characters[seat].is_winged())
+		seats[seat] = input
 	return TickInput.of(_current.tick, seats)
 
 
@@ -459,16 +463,21 @@ func _draw_tiles(map: MapData) -> void:
 
 
 ## Placeholder starting barriers, while they stand: two ropes along the top of
-## each.
+## each floor, or down the middle of each wall.
 func _draw_barriers(map: MapData) -> void:
 	if _current.countdown_ticks() == 0:
 		return
 	for barrier in map.barriers:
 		var top_left := _to_pixels(barrier.position)
-		var width := _to_pixels(barrier.size).x
+		var size := _to_pixels(barrier.size)
+		if size.y > size.x:
+			for x in [size.x / 2 - 5, size.x / 2]:
+				draw_rect(Rect2(top_left + Vector2(x, 0), Vector2(3, size.y)), ROPE)
+				draw_rect(Rect2(top_left + Vector2(x + 1, 0), Vector2(1, size.y)), ROPE_LIGHT)
+			continue
 		for y in [2, 7]:
-			draw_rect(Rect2(top_left + Vector2(0, y), Vector2(width, 3)), ROPE)
-			draw_rect(Rect2(top_left + Vector2(0, y + 1), Vector2(width, 1)), ROPE_LIGHT)
+			draw_rect(Rect2(top_left + Vector2(0, y), Vector2(size.x, 3)), ROPE)
+			draw_rect(Rect2(top_left + Vector2(0, y + 1), Vector2(size.x, 1)), ROPE_LIGHT)
 
 
 ## Placeholder Hives: a team-coloured panel behind each Team's holes and Eggs.
@@ -771,7 +780,7 @@ func _draw_countdown() -> void:
 	var text := ""
 	if left > 0 and left <= Cues.COUNTED_SECONDS * Engine.physics_ticks_per_second:
 		text = str(ceili(float(left) / Engine.physics_ticks_per_second))
-	elif _current.tick < _current.tuning.match_countdown_ticks + GO_TICKS:
+	elif left == 0 and _current.tick < _current.tuning.match_countdown_ticks + GO_TICKS:
 		text = "GO!"
 	if text != "":
 		_draw_centred(text, 300, 64, Color.WHITE)

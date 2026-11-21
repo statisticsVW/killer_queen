@@ -147,7 +147,9 @@ func test_a_bot_worker_goes_after_a_loose_berry_kicked_onto_another_ledge() -> v
 	config.seat_teams = [BLUE, BLUE, GOLD, GOLD]
 	config.queen_seats = [2]
 	config.bot_seats = [3]
-	config.tuning = Tuning.load_default()
+	# Test Maps have no starting barriers: these Matches start in play, with no
+	# countdown, in which nobody could kill.
+	config.tuning = Tuning.load_default().with_values({"match_countdown_ticks": 0})
 	var state := Sim.create_match(config)
 	var dropped := -1
 	var kicked := false

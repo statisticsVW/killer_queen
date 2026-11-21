@@ -274,10 +274,11 @@ static func _under_ceiling(c: CharacterState, map: MapData, t: Tuning, barriers:
 
 
 ## Resolves contact between living enemies after everyone has moved, in Seat
-## order. A sword that wins (see _winner) kills; an enemy sword touching an
-## invulnerable character passes through it. Otherwise a character that was
-## above an enemy's head and comes down onto it stands there, and any other
-## contact Bumps both. Teammates pass through each other, and everyone passes
+## order. A sword that wins (see _winner) kills, but not before the countdown
+## that starts the Match has ended; an enemy sword touching an invulnerable
+## character passes through it. Otherwise a character that was above an
+## enemy's head and comes down onto it stands there, and any other contact
+## Bumps both. Teammates pass through each other, and everyone passes
 ## through a Worker locked in a Gate. Nothing more happens once the Match is
 ## won.
 static func _collide_characters(before: MatchState, after: MatchState) -> void:
@@ -292,7 +293,9 @@ static func _collide_characters(before: MatchState, after: MatchState) -> void:
 			if a.team == b.team or not a.alive or not b.alive or a.is_locked_in(t) or b.is_locked_in(t) \
 					or not _overlapping(a, b, t):
 				continue
-			var winner := _winner(a, b, t)
+			# Nobody kills before the countdown has ended; enemies touching then
+			# only land on heads or Bump.
+			var winner: CharacterState = null if before.countdown_ticks() > 0 else _winner(a, b, t)
 			if winner != null:
 				var loser := b if winner == a else a
 				_kill(loser, winner, after)

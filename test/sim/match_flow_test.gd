@@ -96,34 +96,6 @@ func test_a_queen_sticks_under_a_barrier_as_under_a_ceiling() -> void:
 	assert_int(state.characters[0].y).is_equal(flush)
 
 
-func test_a_loose_berry_rests_on_a_barrier_until_the_countdown_ends() -> void:
-	# A ledge at y 480 px with a gap from x 720 to 1200 px that a barrier fills.
-	# A Blue Worker stands on the barrier, on a Berry pile; the Gold Queen
-	# walks into it and kills it, and its Berry drops onto the barrier.
-	var tiles := TestMaps.floor_tiles()
-	tiles[4] = "|######....######"
-	var cfg := TestMaps.config(tiles, [Vector2i(960, 480)], [Vector2i(1100, 480)])
-	cfg.set_value("barriers", "rects", [Rect2i(720, 480, 480, 120)])
-	cfg.set_value("berries", "piles", [Vector2i(960, 480)])
-	var state := _match(cfg, [1])
-	state = _step(state, {})
-	var berry := state.characters[0].berry
-	assert_int(berry).is_not_equal(-1)
-	for i in COUNTDOWN / 2:
-		if not state.characters[0].alive:
-			break
-		state = _step(state, {1: SeatInput.of(SeatInput.LEFT)})
-	assert_int(state.berries[berry].where).is_equal(BerryState.Where.LOOSE)
-
-	state = _hold(state, {}, state.countdown_ticks())
-
-	assert_int(state.berries[berry].y).is_equal(480 * PX)
-
-	state = _hold(state, {}, 30)
-
-	assert_int(state.berries[berry].y).is_greater(600 * PX)
-
-
 func test_on_day_the_starting_barriers_hold_everyone_on_the_hive_level_until_the_countdown_ends() -> void:
 	var config := MatchConfig.new()
 	config.map = MapData.load_file("res://data/maps/day.cfg")
@@ -149,6 +121,47 @@ func test_on_day_the_starting_barriers_hold_everyone_on_the_hive_level_until_the
 	state = _hold(state, _spread(state, false, true), 150)
 
 	assert_int(_lowest_feet(state)).is_greater(240 * PX)
+
+
+func test_on_day_the_starting_barriers_keep_each_team_on_its_side_of_the_hives_until_the_countdown_ends() -> void:
+	# One Team at a time, so nobody meets an enemy: all five head for the other
+	# Team's Hive, jumping or Flapping every few ticks to try the air above it.
+	for team in [BLUE, GOLD]:
+		var config := MatchConfig.new()
+		config.map = MapData.load_file("res://data/maps/day.cfg")
+		config.seat_teams = [team, team, team, team, team]
+		config.queen_seats = [0]
+		config.tuning = Tuning.load_default()
+		var state := Sim.create_match(config)
+		var crossed := false
+		for i in state.countdown_ticks() + 150:
+			var inputs := {}
+			for c in state.characters:
+				inputs[c.seat] = SeatInput.of(SeatInput.RIGHT if team == BLUE else SeatInput.LEFT, false, i % 6 < 3)
+			state = _step(state, inputs)
+			for c in state.characters:
+				var over := c.x > 960 * PX if team == BLUE else c.x < 960 * PX
+				if state.countdown_ticks() > 0:
+					assert_bool(over).override_failure_message("%s Seat %d crossed at tick %d" % [
+						"Blue" if team == BLUE else "Gold", c.seat, state.tick]).is_false()
+				crossed = crossed or over
+
+		assert_bool(crossed).is_true()
+
+
+func test_nobody_can_kill_before_the_countdown_ends() -> void:
+	# Blue's Queen starts on the same spot as a Gold Worker and keeps walking
+	# into it: they only Bump until the countdown ends, then her sword kills.
+	var cfg := TestMaps.config(TestMaps.floor_tiles(), [Vector2i(700, 960)], [Vector2i(700, 960)])
+	var state := _match(cfg, [0])
+	var killed_at := -1
+	for i in COUNTDOWN + 50:
+		var toward := SeatInput.RIGHT if state.characters[1].x > state.characters[0].x else SeatInput.LEFT
+		state = _step(state, {0: SeatInput.of(toward)})
+		if killed_at == -1 and not state.characters[1].alive:
+			killed_at = state.tick
+
+	assert_int(killed_at).is_greater(COUNTDOWN)
 
 
 ## A Match on the Map `cfg` describes, with a COUNTDOWN-tick countdown and

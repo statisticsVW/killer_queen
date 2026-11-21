@@ -171,8 +171,10 @@ func _match(blue_px: Array[Vector2i], gold_px: Array[Vector2i], queens: Array[in
 		teams.append(GOLD)
 	config.seat_teams = teams
 	config.queen_seats = queens
+	# Test Maps have no starting barriers: these Matches start in play, with no
+	# countdown, in which nobody could kill.
 	config.tuning = Tuning.load_default().with_values(
-		{"worker_run_accel": 1000 * PX, "worker_run_decel": 1000 * PX})
+		{"match_countdown_ticks": 0, "worker_run_accel": 1000 * PX, "worker_run_decel": 1000 * PX})
 	config.warrior_seats = warriors
 	return _step(Sim.create_match(config), {})
 

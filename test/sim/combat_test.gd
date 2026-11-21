@@ -165,7 +165,9 @@ func _match(blue_px: Array[Vector2i], gold_px: Array[Vector2i], queens: Array[in
 		teams.append(CharacterState.GOLD)
 	config.seat_teams = teams
 	config.queen_seats = queens
-	var overrides := {"worker_run_accel": 1000 * PX, "worker_run_decel": 1000 * PX}
+	# Test Maps have no starting barriers: these Matches start in play, with no
+	# countdown, in which nobody could kill.
+	var overrides := {"match_countdown_ticks": 0, "worker_run_accel": 1000 * PX, "worker_run_decel": 1000 * PX}
 	overrides.merge(tuning, true)
 	config.tuning = Tuning.load_default().with_values(overrides)
 	config.warrior_seats = warriors
