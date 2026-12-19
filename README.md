@@ -2,18 +2,20 @@
 
 A fan recreation of the gameplay of Killer Queen Arcade, built in Godot 4: local 5v5 for up to ten players, one joystick and one button each, with Bots filling every Seat nobody takes. A Match ends on the first Military, Economic or Snail Win.
 
+![Warriors fight over the Day Map while a Worker rides the Snail and both Hives fill with Berries](docs/screenshots/fight.png)
+
 **Status:** v1 is complete: the Day Map, 5v5 with Bot fill, and all three win conditions. Online play is the v2 goal, and the deterministic sim was built for it ([ADR-0002](docs/adr/0002-online-ready-determinism-from-v1.md)).
 
 ## Screenshots
 
 | | |
 | --- | --- |
-| ![The Lobby: ten Seats, Bots in every one nobody has joined](docs/screenshots/lobby.png) | ![The Day Map at the start of a Match](docs/screenshots/match-start.png) |
-| **Lobby.** Join, pick a Seat, set each Team's Bot Difficulty. | **Day Map.** Both Hives, the gates, the berries and the Snail, as "GO!" ends the countdown. |
-| ![Mid-Match: Workers carrying berries, Warriors fighting](docs/screenshots/match-mid.png) | ![Gold wins a Military Victory](docs/screenshots/victory.png) |
-| **Mid-Match.** Workers run berries home while Warriors and Queens fight over the gates. | **Victory.** Gold takes a Military Win. |
+| ![The Lobby: WASD locked into Blue's Queen Seat, ARROWS choosing a Seat, Bots in the rest](docs/screenshots/lobby.png) | ![The Day Map as the countdown ends, with both Hives, the Gates, the Berry piles and the Snail](docs/screenshots/match-start.png) |
+| **Lobby.** Two keyboard players have joined. Bots take every empty Seat, and each Team's Bot Difficulty is set at the row's ends. | **Day Map.** "GO!" ends the countdown. Both Hives sit at the top and the Snail starts in the middle. |
+| ![A Worker rides the Snail while a Warrior is killed nearby](docs/screenshots/snail.png) | ![Gold wins an Economic Victory with a full Hive; the menu offers Rematch or Lobby](docs/screenshots/economic-victory.png) |
+| **Snail.** A Worker rides the Snail toward its goal while Warriors fight above. | **Economic Win.** Gold fills its Hive. Then it's a Rematch or back to the Lobby. |
 
-All screenshots are from an all-Bot Match.
+All screenshots are from Matches played by Bots, shown at the game's 2× pixel scale.
 
 ## Disclaimer
 
