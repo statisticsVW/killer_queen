@@ -18,6 +18,8 @@ const _CLOSE := 4000
 ## Distance fields remembered per BotFlight, and BotFlights remembered.
 const _REMEMBERED_FIELDS := 512
 const _REMEMBERED := 4
+## Most neighbours a cell can have.
+const _SIDES := 4
 
 static var _built := {}
 
@@ -27,6 +29,10 @@ var rows: int
 var open: PackedByteArray
 ## Per row of cells, 1 if winged characters wrap round its side edges.
 var wraps: PackedByteArray
+## Per cell, its open neighbours (see _neighbours), _SIDES slots each, in
+## order, -1 in unused slots. Worked out once, as the distance fields read
+## them for every cell they cover.
+var _adjacent: PackedInt32Array
 var _fields := {}
 
 
@@ -64,6 +70,13 @@ static func build(map: MapData, t: Tuning) -> BotFlight:
 				for tile_column in range(map.tile_of(left), map.tile_of(left + 2 * half_width - 1) + 1):
 					if map.is_solid(tile_column, tile_row, true):
 						f.open[row * f.columns + column] = 0
+	f._adjacent.resize(f.open.size() * _SIDES)
+	f._adjacent.fill(-1)
+	for cell in f.open.size():
+		var slot := cell * _SIDES
+		for next in f._neighbours(cell):
+			f._adjacent[slot] = next
+			slot += 1
 	return f
 
 
@@ -136,8 +149,9 @@ func _open_cell_near(x: int, y: int) -> int:
 ## The open neighbour of `cell` nearest the target of `field`, or `cell`.
 func _nearer(cell: int, field: PackedInt32Array) -> int:
 	var best := cell
-	for next in _neighbours(cell):
-		if field[next] < field[best]:
+	for slot in range(cell * _SIDES, (cell + 1) * _SIDES):
+		var next := _adjacent[slot]
+		if next != -1 and field[next] < field[best]:
 			best = next
 	return best
 
@@ -155,9 +169,13 @@ func _field(target: int) -> PackedInt32Array:
 	while head < queue.size():
 		var cell := queue[head]
 		head += 1
-		for next in _neighbours(cell):
+		var steps := field[cell] + 1
+		for slot in range(cell * _SIDES, (cell + 1) * _SIDES):
+			var next := _adjacent[slot]
+			if next == -1:
+				break
 			if field[next] == FAR:
-				field[next] = field[cell] + 1
+				field[next] = steps
 				queue.append(next)
 	if _fields.size() >= _REMEMBERED_FIELDS:
 		_fields.clear()
@@ -166,7 +184,8 @@ func _field(target: int) -> PackedInt32Array:
 
 
 ## The open cells next to `cell`: up, down, left and right, across a side
-## edge only on a row winged characters wrap round.
+## edge only on a row winged characters wrap round. Read _adjacent instead,
+## which holds these for every cell.
 func _neighbours(cell: int) -> PackedInt32Array:
 	var result := PackedInt32Array()
 	var row := cell / columns

@@ -6,7 +6,9 @@ extends RefCounted
 ## In a pile it sits still until a Worker takes it; loose it falls, slides and
 ## can be kicked; carried it rides on the head of the Worker whose
 ## CharacterState.berry it is; in a Hive hole it stays for good; spent at a
-## Gate it is gone.
+## Gate it is gone. Once in a Hive or spent a BerryState is never changed:
+## MatchState copies share it, and a Famine refill puts a new Berry in a spent
+## one's place.
 enum Where { PILE, LOOSE, CARRIED, HIVE, SPENT }
 
 var where: Where = Where.PILE

@@ -3,8 +3,9 @@ extends RefCounted
 ## A Bot Worker picks an objective from a read of the Match, then routes to it
 ## over the Map's BotNav:
 ## - ride the Snail, when it stands unridden on its Team's half of the track
-##   and it is its Team's Bot Worker nearest it. A rider stays on while the
-##   Snail is on its Team's half, and gets off on the other;
+##   and it is its Team's Bot Worker nearest it, unless a teammate is already
+##   going for it. A rider stays on while the Snail is on its Team's half, and
+##   gets off on the other;
 ## - carrying a Berry, spend it at a free Warrior Gate its Team owns, while its
 ##   Team has no more Warriors (counting its Bots going to a Gate or in one)
 ##   than the enemy, and more than _HIVE_NEARLY_FULL holes of its Hive are
@@ -187,17 +188,24 @@ static func _target_x(state: MatchState, c: CharacterState) -> int:
 
 
 ## Whether `c` is the one to go and ride the Snail: it stands unridden on
-## `c`'s Team's half of the track, and of the Team's living Bot Workers `c` is
-## the nearest it (horizontally plus vertically), or the lowest Seat of those
-## as near.
+## `c`'s Team's half of the track, and `c` is already going for it, or no
+## other living Bot Worker of the Team is and `c` is the nearest of them to it
+## (horizontally plus vertically), or the lowest Seat of those as near. Once
+## one goes, it keeps going: a route that starts away from the Snail would
+## otherwise hand the ride back and forth between teammates, neither of them
+## getting anywhere.
 static func _rides(state: MatchState, c: CharacterState) -> bool:
 	var s := state.snail
 	if s == null or s.rider != -1 or not _snail_ours(state, c.team):
 		return false
+	if c.bot.objective == Objective.SNAIL:
+		return true
 	var mine := _snail_distance(state, c)
 	for o in state.characters:
-		if o.team != c.team or o.bot == null or not o.alive or o.is_winged():
+		if o.team != c.team or o.bot == null or not o.alive or o.is_winged() or o.seat == c.seat:
 			continue
+		if o.bot.objective == Objective.SNAIL:
+			return false
 		var theirs := _snail_distance(state, o)
 		if theirs < mine or (theirs == mine and o.seat < c.seat):
 			return false

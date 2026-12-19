@@ -114,6 +114,8 @@ func _ready() -> void:
 	add_child(_sounds)
 	for device in PADS:
 		_devices.append(Pad.of(device))
+	# Now rather than as a Match starts, where it would stall the first ticks.
+	Bot.prepare(MapData.load_file(MAP_PATH), Tuning.load_default())
 
 
 ## Starts a new live Match with the Lobby's Seats; Bots take the rest. A

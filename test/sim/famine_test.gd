@@ -105,7 +105,15 @@ func test_spending_the_last_berry_at_a_gate_starts_famine() -> void:
 	assert_int(_count_events(state, MatchEvent.Type.FAMINE_START)).is_equal(1)
 
 	# The spent Berry comes back in the refilled pile, beside five new ones.
-	state = _until_event(state, {}, MatchEvent.Type.FAMINE_END)
+	for i in t.famine_countdown_ticks - 1:
+		state = _step(state, {})
+	var before := state
+	var fingerprint := before.fingerprint()
+	state = _step(state, {})
+	assert_int(_count_events(state, MatchEvent.Type.FAMINE_END)).is_equal(1)
+	# The state the refill was stepped from still has its spent Berry.
+	assert_int(_count(before, BerryState.Where.SPENT)).is_equal(1)
+	assert_str(before.fingerprint()).is_equal(fingerprint)
 	assert_int(_count(state, BerryState.Where.SPENT)).is_equal(0)
 	assert_int(_count(state, BerryState.Where.PILE)).is_equal(6)
 	assert_int(state.berries.size()).is_equal(11)

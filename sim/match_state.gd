@@ -66,7 +66,8 @@ func copy() -> MatchState:
 	s.snail = snail.copy() if snail != null else null
 	s.famine_ticks = famine_ticks
 	for b in berries:
-		s.berries.append(b.copy())
+		# A Berry in a Hive or spent is never changed again, so states share it.
+		s.berries.append(b if b.where == BerryState.Where.HIVE or b.where == BerryState.Where.SPENT else b.copy())
 	for g in gates:
 		s.gates.append(g.copy())
 	s.inputs = inputs.duplicate()

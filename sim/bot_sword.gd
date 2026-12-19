@@ -42,9 +42,23 @@ static func threat(state: MatchState, c: CharacterState, range: int) -> Characte
 
 
 ## Whether enemy `e` could kill `c`: a Queen or Warrior whose sword isn't
-## below `c`'s, or one `c` can't kill (invulnerable).
+## below `c`'s, or won't be at the top of its rise as `c` reads it (see
+## rise_top), or one `c` can't kill (invulnerable).
 static func dangerous(state: MatchState, c: CharacterState, e: CharacterState) -> bool:
-	return e.is_winged() and (e.y <= c.y + state.tuning.joust_height_margin or e.invulnerable_ticks > 0)
+	var t := state.tuning
+	var lead := Bot.by_level(c, t.bot_easy_lead_ticks, t.bot_normal_lead_ticks, t.bot_hard_lead_ticks)
+	return e.is_winged() and (rise_top(e, lead, t) <= c.y + t.joust_height_margin or e.invulnerable_ticks > 0)
+
+
+## The highest winged character `e`'s feet get within `lead` ticks (a Bot's
+## Difficulty's lead_ticks), rising as it was seen rising and slowing under
+## gravity, as if it Flapped no more: a player's read of a climbing enemy. A
+## single Flap from a hover barely lifts it; a climb at full speed does.
+static func rise_top(e: CharacterState, lead: int, t: Tuning) -> int:
+	if e.vy >= 0:
+		return e.y
+	var ticks := mini(lead, -e.vy / t.winged_gravity)
+	return e.y + e.vy * ticks + t.winged_gravity * ticks * ticks / 2
 
 
 ## Whether an enemy dangerous to `c` is close to (x, y).
@@ -77,14 +91,12 @@ static func snail_rider(state: MatchState, c: CharacterState) -> CharacterState:
 	return rider if rider.team != c.team and not guarded(state, c, rider.x, rider.y) else null
 
 
-## The nearest enemy Queen or Warrior within `range` whose sword is below
-## `c`'s, and that `c` can kill.
+## The nearest enemy Queen or Warrior within `range` that isn't dangerous
+## to `c`: its sword is below `c`'s and will stay below, and `c` can kill it.
 static func winged_below(state: MatchState, c: CharacterState, range: int) -> CharacterState:
-	var t := state.tuning
 	var nearest: CharacterState = null
 	for e in enemies(state, c):
-		if e.is_winged() and e.y > c.y + t.joust_height_margin and e.invulnerable_ticks == 0 \
-				and distance(c, e) < range \
+		if e.is_winged() and not dangerous(state, c, e) and distance(c, e) < range \
 				and (nearest == null or distance(c, e) < distance(c, nearest)):
 			nearest = e
 	return nearest

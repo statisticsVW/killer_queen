@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## Bot Difficulty: per-level reaction delay (Bots see their enemies late),
-## mistakes (a Bot Worker sometimes picks a worse target) and threat awareness
-## (a Bot may fail to notice an enemy sword), on top of Easy's 0.8x speed.
+## mistakes (a Bot Worker sometimes picks a worse target), threat awareness
+## (a Bot may fail to notice an enemy sword) and lead (how far ahead a Bot
+## Queen or Warrior reads a climbing enemy), on top of Easy's 0.8x speed.
 ## Driven only through Sim.create_match and Sim.step.
 
 const PX := 1000
@@ -12,8 +13,10 @@ const NORMAL := Bot.Difficulty.NORMAL
 const HARD := Bot.Difficulty.HARD
 
 
-func test_each_level_has_its_own_reaction_delay_mistake_rate_and_threat_awareness() -> void:
+func test_each_level_has_its_own_reaction_delay_mistake_rate_threat_awareness_and_lead() -> void:
 	var t := Tuning.load_default()
+	assert_array([t.bot_easy_lead_ticks, t.bot_normal_lead_ticks, t.bot_hard_lead_ticks]) \
+		.is_equal([0, 5, 10])
 	assert_array([t.bot_easy_reaction_ticks, t.bot_normal_reaction_ticks, t.bot_hard_reaction_ticks]) \
 		.is_equal([18, 10, 4])
 	assert_array([t.bot_easy_mistake_percent, t.bot_normal_mistake_percent, t.bot_hard_mistake_percent]) \

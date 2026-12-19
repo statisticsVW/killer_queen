@@ -25,6 +25,17 @@ static func input(state: MatchState, c: CharacterState) -> SeatInput:
 	return BotWorker.input(state, c)
 
 
+## Builds ahead of time what Bots work out once for a Map and Tuning and
+## then share between Matches (BotNav, BotFlight), which otherwise happens on
+## the tick a Bot first needs it, at a cost of most of a second. Optional: it
+## changes nothing a Match does.
+static func prepare(map: MapData, t: Tuning) -> void:
+	for easy in [false, true]:
+		for speed_upgrade in [false, true]:
+			BotNav.of(map, t, easy, speed_upgrade)
+	BotFlight.of(map, t)
+
+
 ## Presses the button, with the stick at `stick`; if it is still held from
 ## before, lets go of it first, to press on the next tick.
 static func press(c: CharacterState, stick: int, down := false) -> SeatInput:

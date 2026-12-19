@@ -72,6 +72,25 @@ func test_she_climbs_over_or_backs_off_from_a_higher_enemy_warrior_in_her_way() 
 			return
 
 
+func test_she_backs_off_from_an_enemy_warrior_below_her_that_climbs_fast_toward_her() -> void:
+	# Blue's Bot Queen comes to hover just above Gold's human Warrior resting
+	# on the floor, ready to come down on it. From tick 40 the Warrior Flaps
+	# every chance it gets, climbing at full speed: still below her, but not
+	# for long. Reading 20 ticks ahead, she backs away from it.
+	var reads_ahead := Tuning.load_default().with_values({"bot_hard_lead_ticks": 20})
+	var resting := _climber_match(-1, reads_ahead)
+	assert_bool(resting.characters[0].alive).is_true()
+	assert_int(absi(resting.characters[0].x - resting.characters[1].x)).is_less(10 * PX)
+
+	var climbing := _climber_match(40, reads_ahead)
+	assert_int(climbing.characters[1].x - climbing.characters[0].x).is_greater(50 * PX)
+
+	# Reading where she last saw it, not where it is headed, she stays over it
+	# as it comes up at her.
+	var unread := _climber_match(40, Tuning.load_default().with_values({"bot_hard_lead_ticks": 0}))
+	assert_int(absi(unread.characters[0].x - unread.characters[1].x)).is_less(10 * PX)
+
+
 func test_she_claims_a_neutral_gate_before_stealing_a_nearer_enemy_one() -> void:
 	# Gold's human Queen starts on the Gate at x 1000, claiming it, then flies
 	# up out of the way; the Gate at x 300 is neutral. Blue's Bot Queen starts
@@ -191,6 +210,24 @@ func _risk_match(eggs: int, outnumbered: bool) -> MatchState:
 	var config := _config(MapData.from_config(cfg), teams, [0], [0], 1)
 	config.warrior_seats = warriors
 	return Sim.create_match(config)
+
+
+## The state 80 ticks on from a Match on a floor (top at y 960 px): Blue's
+## Hard Bot Queen spawning in the air at x 400, Gold's human Warrior on the
+## floor at x 500, which from tick `climb_from` on (never if -1) Flaps on
+## every other tick, as fast as a button can be pressed.
+func _climber_match(climb_from: int, t: Tuning) -> MatchState:
+	var cfg := TestMaps.config(TestMaps.floor_tiles(), [Vector2i(400, 800)], [Vector2i(500, 960)])
+	var config := _config(MapData.from_config(cfg), [BLUE, GOLD], [0], [0], 1)
+	config.warrior_seats = [1]
+	config.tuning = t
+	var state := Sim.create_match(config)
+	for i in 80:
+		var inputs := _neutral(state)
+		var flap := climb_from != -1 and state.tick >= climb_from and not state.characters[1].button_held
+		inputs.seats[1] = SeatInput.of(SeatInput.NEUTRAL, false, flap)
+		state = Sim.step(state, inputs)
+	return state
 
 
 ## A Match on a floor (top at y 960 px) with a neutral Warrior Gate at x 1500

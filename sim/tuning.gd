@@ -72,6 +72,9 @@ var bot_hard_mistake_percent: int
 var bot_easy_awareness_percent: int
 var bot_normal_awareness_percent: int
 var bot_hard_awareness_percent: int
+var bot_easy_lead_ticks: int
+var bot_normal_lead_ticks: int
+var bot_hard_lead_ticks: int
 
 
 static func load_default() -> Tuning:

@@ -3,7 +3,7 @@ extends RefCounted
 ## The Match's seeded random generator (ADR-0002): a 32-bit xorshift whose
 ## whole state is MatchState.rng, so it is copied, replayed and fingerprinted
 ## with the rest of the Match. Every random choice the sim makes (Bots, from
-## ticket 17) must come from here.
+## ticket 17, and a tie for the Snail) must come from here.
 
 const _MASK := 0xFFFFFFFF
 

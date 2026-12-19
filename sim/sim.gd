@@ -439,14 +439,12 @@ static func _update_snail(state: MatchState) -> void:
 		var left := state.characters[s.dismounted]
 		if not left.alive or (left.airborne_ticks == 0 and not _touches_snail(left, s, t)):
 			s.dismounted = -1
+	if s.rider == -1:
+		_mount(state)
 	for c in state.characters:
 		if not c.alive or c.is_winged() or c.seat == s.rider or c.gate != -1 or not _touches_snail(c, s, t):
 			continue
-		if s.rider == -1 and c.seat != s.dismounted:
-			s.rider = c.seat
-			c.invulnerable_ticks = 0
-			state.events.append(MatchEvent.of(MatchEvent.Type.SNAIL_MOUNT, c.seat))
-		elif s.rider != -1 and s.victim == -1 and c.team != state.characters[s.rider].team \
+		if s.rider != -1 and s.victim == -1 and c.team != state.characters[s.rider].team \
 				and (c.x - s.x) * _snail_heading(state) > 0:
 			s.victim = c.seat
 			s.eat_ticks = t.snail_speed_rider_eat_ticks if state.characters[s.rider].speed else t.snail_eat_ticks
@@ -464,6 +462,32 @@ static func _update_snail(state: MatchState) -> void:
 		rider.airborne_ticks = 0
 		if _snail_heading(state) != 0:
 			rider.facing = _snail_heading(state)
+
+
+## Of the Workers touching the unridden Snail (but the one that just got off
+## it), the one nearest its middle mounts it; of several as near, one picked
+## by the Match's random generator, so that neither Team wins a tie by Seat
+## order.
+static func _mount(state: MatchState) -> void:
+	var s := state.snail
+	var t := state.tuning
+	var nearest: Array[CharacterState] = []
+	var best := 0
+	for c in state.characters:
+		if not c.alive or c.is_winged() or c.gate != -1 or c.seat == s.dismounted or not _touches_snail(c, s, t):
+			continue
+		var d := absi(_wrapped_dx(s.x, c.x))
+		if nearest.is_empty() or d < best:
+			nearest = [c]
+			best = d
+		elif d == best:
+			nearest.append(c)
+	if nearest.is_empty():
+		return
+	var rider := nearest[0] if nearest.size() == 1 else nearest[Rng.below(state, nearest.size())]
+	s.rider = rider.seat
+	rider.invulnerable_ticks = 0
+	state.events.append(MatchEvent.of(MatchEvent.Type.SNAIL_MOUNT, rider.seat))
 
 
 ## The way a ridden Snail moves: toward its rider's Snail Goal (-1 or 1), or 0
@@ -642,7 +666,10 @@ static func _refill_piles(state: MatchState) -> void:
 			b = BerryState.new()
 			state.berries.append(b)
 		else:
-			b = state.berries[spent.pop_front()]
+			# A new Berry in the spent one's place: states share a spent Berry
+			# (MatchState.copy), so it is never changed.
+			b = BerryState.new()
+			state.berries[spent.pop_front()] = b
 		b.where = BerryState.Where.PILE
 		b.x = slot.x
 		b.y = slot.y
@@ -657,10 +684,18 @@ static func _move_berry(b: BerryState, state: MatchState, barriers: bool) -> voi
 
 
 static func _pick_up(c: CharacterState, state: MatchState) -> void:
+	var t := state.tuning
+	var top := c.y - _height(c, t)
+	var reach := (_width(c, t) + t.berry_size) / 2
+	var size := t.berry_size
 	for i in state.berries.size():
 		var b := state.berries[i]
+		# Most Berries are out of reach vertically: rule them out without a
+		# call, which costs more than the test in GDScript.
+		if top >= b.y or b.y - size >= c.y:
+			continue
 		if (b.where == BerryState.Where.PILE or b.where == BerryState.Where.LOOSE) \
-				and _touches_berry(c, b, state.tuning):
+				and _touches_berry_at(top, c.y, c.x, reach, b, size):
 			b.where = BerryState.Where.CARRIED
 			b.vx = 0
 			b.vy = 0
@@ -712,9 +747,11 @@ static func _filled_holes(state: MatchState, team: int) -> Array[int]:
 ## already flying away that fast.
 static func _kick(c: CharacterState, state: MatchState) -> void:
 	var t := state.tuning
+	var top := c.y - _height(c, t)
+	var reach := (_width(c, t) + t.berry_size) / 2
 	for i in state.berries.size():
 		var b := state.berries[i]
-		if b.where != BerryState.Where.LOOSE or not _touches_berry(c, b, t):
+		if b.where != BerryState.Where.LOOSE or not _touches_berry_at(top, c.y, c.x, reach, b, t.berry_size):
 			continue
 		var away := signi(_wrapped_dx(c.x, b.x))
 		if away == 0:
@@ -783,8 +820,13 @@ static func _overlapping(a: CharacterState, b: CharacterState, t: Tuning) -> boo
 	return _boxes_overlap(a.x, a.y, _width(a, t), _height(a, t), b.x, b.y, _width(b, t), _height(b, t))
 
 
-static func _touches_berry(c: CharacterState, b: BerryState, t: Tuning) -> bool:
-	return _boxes_overlap(c.x, c.y, _width(c, t), _height(c, t), b.x, b.y, t.berry_size, t.berry_size)
+## Whether a character's collider, spanning `top` to `bottom` and centred on
+## `x`, overlaps Berry `b` of side `size`, `reach` being half the collider's
+## width plus half a Berry's (the _boxes_overlap test, with the character's
+## part worked out once rather than for every Berry). The vertical test comes
+## first, as it rules out most Berries.
+static func _touches_berry_at(top: int, bottom: int, x: int, reach: int, b: BerryState, size: int) -> bool:
+	return top < b.y and b.y - size < bottom and absi(_wrapped_dx(x, b.x)) < reach
 
 
 ## Whether two colliders, each given by its bottom-centre and size, overlap
